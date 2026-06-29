@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>今天吃什么</title>
+  <style>
+    :root {
+      --primary: #ff6b6b;
+      --primary-dark: #ee5a5a;
+      --bg: #f5f6f8;
+      --card-bg: #ffffff;
+      --text: #2d3436;
+      --text-light: #636e72;
+      --border: #dfe6e9;
+      --shadow: 0 4px 20px rgba(0,0,0,0.08);
+      --radius: 20px;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 420px;
+      margin: 0 auto;
+      padding-top: 20px;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 24px;
+      color: var(--text);
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 28px;
+      justify-content: center;
+    }
+
+    .tab {
+      flex: 1;
+      max-width: 100px;
+      padding: 12px 20px;
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      font-size: 15px;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      background: #f1f2f6;
+      color: var(--text-light);
+    }
+
+    .tab.active {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white;
+      box-shadow: 0 4px 15px rgba(255,107,107,0.4);
+    }
+
+    .tab:hover:not(.active) {
+      background: #e8e9eb;
+    }
+
+    .result-box {
+      background: linear-gradient(135deg, #fff5f5, #fff);
+      border-radius: 16px;
+      padding: 32px 20px;
+      text-align: center;
+      margin-bottom: 20px;
+      border: 2px solid #ffe0e0;
+    }
+
+    .result-label {
+      font-size: 13px;
+      color: var(--text-light);
+      margin-bottom: 12px;
+    }
+
+    .result-food {
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 8px;
+      min-height: 44px;
+    }
+
+    .result-emoji {
+      font-size: 48px;
+      margin-bottom: 8px;
+    }
+
+    .remaining {
+      text-align: center;
+      font-size: 14px;
+      color: var(--text-light);
+      margin-bottom: 20px;
+    }
+
+    .remaining strong {
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .random-btn {
+      width: 100%;
+      padding: 16px 24px;
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: 700;
+      color: white;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      box-shadow: 0 4px 15px rgba(255,107,107,0.4);
+      transition: all 0.3s ease;
+      margin-bottom: 24px;
+    }
+
+    .random-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(255,107,107,0.5);
+    }
+
+    .random-btn:active {
+      transform: translateY(0);
+    }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .divider-line {
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .divider-text {
+      font-size: 13px;
+      color: var(--text-light);
+      font-weight: 600;
+    }
+
+    .add-btn {
+      padding: 6px 12px;
+      border: none;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      color: white;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    }
+
+    .food-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .food-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 8px 14px;
+      background: #f8f9fa;
+      border-radius: 20px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .food-item:hover {
+      background: #f0f0f0;
+    }
+
+    .food-item .delete-icon {
+      display: none;
+      color: var(--primary);
+      font-size: 16px;
+      margin-left: 2px;
+    }
+
+    .food-item:hover .delete-icon {
+      display: inline;
+    }
+
+    .delete-mode .food-item .delete-icon {
+      display: inline;
+    }
+
+    .delete-mode .food-item {
+      background: #ffe0e0;
+    }
+
+    .empty-hint {
+      text-align: center;
+      padding: 24px;
+      color: var(--text-light);
+      font-size: 14px;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.4);
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+
+    .modal.active {
+      display: flex;
+    }
+
+    .modal-content {
+      background: white;
+      padding: 28px;
+      border-radius: var(--radius);
+      width: 85%;
+      max-width: 320px;
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .modal-input {
+      width: 100%;
+      padding: 14px 16px;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      font-size: 16px;
+      margin-bottom: 20px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .modal-input:focus {
+      border-color: var(--primary);
+    }
+
+    .modal-buttons {
+      display: flex;
+      gap: 12px;
+    }
+
+    .modal-btn {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .modal-btn.cancel {
+      background: #f1f2f6;
+      color: var(--text);
+    }
+
+    .modal-btn.confirm {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white;
+    }
+
+    .footer-actions {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 16px;
+    }
+
+    .delete-toggle {
+      padding: 6px 14px;
+      border: none;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      background: #f1f2f6;
+      color: var(--text-light);
+      transition: all 0.2s;
+    }
+
+    .delete-toggle.active {
+      background: var(--primary);
+      color: white;
+    }
+
+    @media (min-width: 600px) {
+      body {
+        padding: 40px 20px;
+      }
+      .container {
+        padding-top: 40px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>今天吃什么 🤔</h1>
+
+    <div class="card">
+      <div class="tabs">
+        <button class="tab active" onclick="switchMeal('breakfast')">早饭</button>
+        <button class="tab" onclick="switchMeal('lunch')">午饭</button>
+        <button class="tab" onclick="switchMeal('dinner')">晚饭</button>
+      </div>
+
+      <div class="result-box">
+        <div class="result-label">今天吃</div>
+        <div class="result-emoji" id="result-emoji"></div>
+        <div class="result-food" id="result-food">纠结中...</div>
+      </div>
+
+      <div class="remaining" id="remaining-display"><strong id="remaining">今天还能纠结3次</strong></div>
+
+      <button class="random-btn" onclick="randomFood()">帮我决定！</button>
+
+      <div class="divider">
+        <span class="divider-line"></span>
+        <span class="divider-text">食物列表</span>
+        <span class="divider-line"></span>
+      </div>
+
+      <div class="footer-actions">
+        <button class="add-btn" onclick="openAddModal()">+ 添加</button>
+        <button class="delete-toggle" id="delete-toggle" onclick="toggleDeleteMode()">删除</button>
+      </div>
+
+      <div class="food-list" id="food-list"></div>
+    </div>
+  </div>
+
+  <div class="modal" id="addModal">
+    <div class="modal-content">
+      <div class="modal-title">添加新食物</div>
+      <input type="text" class="modal-input" id="foodInput" placeholder="想吃什么呀？">
+      <div class="modal-buttons">
+        <button class="modal-btn cancel" onclick="closeAddModal()">取消</button>
+        <button class="modal-btn confirm" onclick="addFood()">添加</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'foodPickerData';
+    const FOOD_EMOJIS = {
+      breakfast: {
+        '豆浆+油条': '🥛🍟', '豆浆+包子': '🥛🥟', '白粥+咸菜': '🥣🧂',
+        '牛奶+面包': '🥛🍞', '面条': '🍜', '煎饼果子': '🥞', '肠粉': '🥣',
+        '豆腐脑': '🧈', '小笼包': '🥟', '蒸饺': '🥟', '粥+鸡蛋': '🥣🥚',
+        '馄饨': '🥣', '炒粉': '🍜', '粽子': '🍙', '鸡蛋灌饼': '🥚🫓'
+      },
+      lunch: {
+        '米饭+炒菜': '🍚🥬', '盖浇饭': '🍛', '面条': '🍜', '水饺': '🥟',
+        '麻辣烫': '🍲', '黄焖鸡': '🍗', '煲仔饭': '🍚', '炒饭': '🍚',
+        '炸鸡': '🍗', '汉堡': '🍔', '炒面': '🍜', '沙拉': '🥗',
+        '鸡腿饭': '🍗🍚', '酸辣粉': '🍜', '烤肉饭': '🥩🍚'
+      },
+      dinner: {
+        '火锅': '🍲', '烧烤': '🍖', '小龙虾': '🦞', '炒菜': '🥬',
+        '烤肉': '🥩', '酸菜鱼': '🐟', '麻辣香锅': '🍲', '串串': '🍢',
+        '寿司': '🍣', '面条': '🍜', '粥': '🥣', '水煮鱼': '🐟',
+        '干锅': '🍲', '烤鱼': '🐟🍖', '砂锅': '🍲'
+      }
+    };
+
+    const DEFAULT_FOODS = {
+      breakfast: ['豆浆+油条', '豆浆+包子', '白粥+咸菜', '牛奶+面包', '面条', '煎饼果子', '肠粉', '小笼包'],
+      lunch: ['米饭+炒菜', '盖浇饭', '面条', '水饺', '麻辣烫', '黄焖鸡', '煲仔饭', '炒饭', '炸鸡', '汉堡'],
+      dinner: ['火锅', '烧烤', '小龙虾', '炒菜', '烤肉', '酸菜鱼', '麻辣香锅', '串串', '寿司', '水煮鱼']
+    };
+
+    let currentMeal = 'breakfast';
+    let deleteMode = false;
+
+    function getToday() {
+      return new Date().toISOString().split('T')[0];
+    }
+
+    function loadData() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      const version = localStorage.getItem('foodPickerVersion');
+
+      if (saved && version === '2') {
+        const data = JSON.parse(saved);
+        const today = getToday();
+        for (const meal in data) {
+          if (data[meal].lastDate !== today) {
+            data[meal].dailyCount = 0;
+            data[meal].lastDate = today;
+          }
+        }
+        return data;
+      }
+      const data = {
+        breakfast: { foods: [...DEFAULT_FOODS.breakfast], dailyCount: 0, lastDate: getToday(), selectedToday: [] },
+        lunch: { foods: [...DEFAULT_FOODS.lunch], dailyCount: 0, lastDate: getToday(), selectedToday: [] },
+        dinner: { foods: [...DEFAULT_FOODS.dinner], dailyCount: 0, lastDate: getToday(), selectedToday: [] }
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      localStorage.setItem('foodPickerVersion', '2');
+      return data;
+    }
+
+    function saveData(data) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    function switchMeal(meal) {
+      currentMeal = meal;
+      deleteMode = false;
+      document.getElementById('delete-toggle').classList.remove('active');
+
+      document.querySelectorAll('.tab').forEach((tab, i) => {
+        const tabMeal = ['breakfast', 'lunch', 'dinner'][i];
+        tab.classList.toggle('active', tabMeal === meal);
+      });
+
+      renderFoodList();
+      updateRemaining();
+      document.getElementById('result-food').textContent = '纠结中...';
+      document.getElementById('result-emoji').textContent = '';
+    }
+
+    function getFoodEmoji(meal, food) {
+      if (FOOD_EMOJIS[meal]?.[food]) return FOOD_EMOJIS[meal][food];
+
+      // 根据关键词智能匹配
+      if (/粥|稀饭/.test(food)) return '🥣';
+      if (/豆浆|牛奶|奶茶/.test(food)) return '🥛';
+      if (/油条|薯条|炸物/.test(food)) return '🍟';
+      if (/包子|饺子|小笼|蒸饺|水饺/.test(food)) return '🥟';
+      if (/鸡蛋|蛋饼/.test(food)) return '🥚';
+      if (/面包|吐司/.test(food)) return '🍞';
+      if (/面条|拉面|炒面|拌面/.test(food)) return '🍜';
+      if (/煎饼|手抓饼/.test(food)) return '🥞';
+      if (/米饭|盖饭|炒饭/.test(food)) return '🍚';
+      if (/麻辣烫|香锅|火锅/.test(food)) return '🍲';
+      if (/烧烤|烤肉/.test(food)) return '🍖';
+      if (/沙拉|凉菜/.test(food)) return '🥗';
+      if (/汉堡/.test(food)) return '🍔';
+      if (/炸鸡|鸡腿/.test(food)) return '🍗';
+      if (/寿司/.test(food)) return '🍣';
+      if (/小龙虾/.test(food)) return '🦞';
+      if (/串串/.test(food)) return '🍢';
+      if (/鱼|鱼片/.test(food)) return '🐟';
+      if (/面|粉/.test(food)) return '🍜';
+      if (/饭|餐/.test(food)) return '🍚';
+
+      return '🍽️';
+    }
+
+    function renderFoodList() {
+      const data = loadData();
+      const container = document.getElementById('food-list');
+      const foods = data[currentMeal].foods;
+
+      if (foods.length === 0) {
+        container.innerHTML = '<div class="empty-hint">还没有食物哦，快添加吧~</div>';
+        return;
+      }
+
+      container.innerHTML = foods.map((food, index) => `
+        <div class="food-item ${deleteMode ? 'delete-mode' : ''}">
+          <span>${getFoodEmoji(currentMeal, food)} ${food}</span>
+          <span class="delete-icon" onclick="deleteFood(${index})">×</span>
+        </div>
+      `).join('');
+    }
+
+    function updateRemaining() {
+      const data = loadData();
+      const remaining = 3 - data[currentMeal].dailyCount;
+      const text = remaining === 0 ? '纠结次数已用光！明天再来' :
+                   remaining === 1 ? '再纠结1次就没啦' :
+                   remaining === 2 ? '还有2次机会哦' : '今天还能纠结3次';
+      document.getElementById('remaining').textContent = text;
+    }
+
+    function toggleDeleteMode() {
+      deleteMode = !deleteMode;
+      document.getElementById('delete-toggle').classList.toggle('active', deleteMode);
+      renderFoodList();
+    }
+
+    function randomFood() {
+      const data = loadData();
+      const today = getToday();
+
+      if (data[currentMeal].lastDate !== today) {
+        data[currentMeal].dailyCount = 0;
+        data[currentMeal].lastDate = today;
+        data[currentMeal].selectedToday = [];
+        saveData(data);
+      }
+
+      if (data[currentMeal].dailyCount >= 3) {
+        alert('次数用光啦！明天再来纠结吧~');
+        return;
+      }
+
+      if (data[currentMeal].foods.length === 0) {
+        alert('这...得先有点吃的吧？');
+        return;
+      }
+
+      const foods = data[currentMeal].foods;
+      const selectedToday = data[currentMeal].selectedToday || [];
+
+      // 过滤掉今天已选过的食物
+      const availableFoods = foods.filter(f => !selectedToday.includes(f));
+
+      // 如果所有食物都用过了，重置选择列表
+      const foodPool = availableFoods.length > 0 ? availableFoods : foods;
+      const randomIndex = Math.floor(Math.random() * foodPool.length);
+      const selectedFood = foodPool[randomIndex];
+
+      // 记录本次选择
+      data[currentMeal].selectedToday = [...selectedToday, selectedFood];
+      data[currentMeal].dailyCount++;
+      data[currentMeal].lastDate = today;
+      saveData(data);
+
+      document.getElementById('result-emoji').textContent = getFoodEmoji(currentMeal, selectedFood);
+      document.getElementById('result-food').textContent = selectedFood;
+      updateRemaining();
+    }
+
+    function openAddModal() {
+      document.getElementById('addModal').classList.add('active');
+      document.getElementById('foodInput').value = '';
+      document.getElementById('foodInput').focus();
+    }
+
+    function closeAddModal() {
+      document.getElementById('addModal').classList.remove('active');
+    }
+
+    function addFood() {
+      const input = document.getElementById('foodInput');
+      const name = input.value.trim();
+
+      if (!name) {
+        alert('嘿！写点吃的名字呗~');
+        return;
+      }
+
+      const data = loadData();
+      data[currentMeal].foods.push(name);
+      saveData(data);
+
+      renderFoodList();
+      closeAddModal();
+    }
+
+    function deleteFood(index) {
+      const data = loadData();
+      data[currentMeal].foods.splice(index, 1);
+      saveData(data);
+      renderFoodList();
+    }
+
+    document.getElementById('foodInput').addEventListener('keypress', function(e) {
+      if (e.key === 'Enter') addFood();
+    });
+
+    document.getElementById('addModal').addEventListener('click', function(e) {
+      if (e.target === this) closeAddModal();
+    });
+
+    function init() {
+      renderFoodList();
+      updateRemaining();
+    }
+
+    init();
+  </script>
+</body>
+</html>
