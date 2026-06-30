@@ -192,7 +192,7 @@
       background: #f8f9fa;
       border-radius: 20px;
       font-size: 14px;
-      cursor: pointer;
+      cursor: default;
       transition: all 0.2s;
     }
 
@@ -211,12 +211,13 @@
       display: inline;
     }
 
-    .delete-mode .food-item .delete-icon {
-      display: inline;
+    .food-item.delete-mode {
+      background: #ffe0e0;
+      cursor: pointer;
     }
 
-    .delete-mode .food-item {
-      background: #ffe0e0;
+    .food-item.delete-mode .delete-icon {
+      display: inline;
     }
 
     .empty-hint {
@@ -411,36 +412,70 @@
     let deleteMode = false;
 
     function getToday() {
-      return new Date().toISOString().split('T')[0];
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[c]);
+    }
+
+    function getDefaultData() {
+      return {
+        breakfast: { foods: [...DEFAULT_FOODS.breakfast], dailyCount: 0, lastDate: getToday(), selectedToday: [], lastSelected: null },
+        lunch: { foods: [...DEFAULT_FOODS.lunch], dailyCount: 0, lastDate: getToday(), selectedToday: [], lastSelected: null },
+        dinner: { foods: [...DEFAULT_FOODS.dinner], dailyCount: 0, lastDate: getToday(), selectedToday: [], lastSelected: null }
+      };
     }
 
     function loadData() {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      const version = localStorage.getItem('foodPickerVersion');
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        const version = localStorage.getItem('foodPickerVersion');
 
-      if (saved && version === '2') {
-        const data = JSON.parse(saved);
-        const today = getToday();
-        for (const meal in data) {
-          if (data[meal].lastDate !== today) {
-            data[meal].dailyCount = 0;
-            data[meal].lastDate = today;
+        if (saved && version === '2') {
+          const data = JSON.parse(saved);
+          const today = getToday();
+          for (const meal in data) {
+            if (data[meal].lastDate !== today) {
+              data[meal].dailyCount = 0;
+              data[meal].lastDate = today;
+              data[meal].selectedToday = [];
+            }
           }
+          return data;
         }
+        const data = getDefaultData();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        localStorage.setItem('foodPickerVersion', '2');
         return data;
+      } catch (e) {
+        console.warn('loadData 失败，使用默认数据：', e);
+        return getDefaultData();
       }
-      const data = {
-        breakfast: { foods: [...DEFAULT_FOODS.breakfast], dailyCount: 0, lastDate: getToday(), selectedToday: [] },
-        lunch: { foods: [...DEFAULT_FOODS.lunch], dailyCount: 0, lastDate: getToday(), selectedToday: [] },
-        dinner: { foods: [...DEFAULT_FOODS.dinner], dailyCount: 0, lastDate: getToday(), selectedToday: [] }
-      };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-      localStorage.setItem('foodPickerVersion', '2');
-      return data;
     }
 
     function saveData(data) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (e) {
+        console.warn('保存失败：', e);
+        alert('哎呀，存不下了（浏览器存储可能满了或处于隐私模式）');
+      }
+    }
+
+    function showResult(meal) {
+      const data = loadData();
+      const last = data[meal] && data[meal].lastSelected;
+      if (last) {
+        document.getElementById('result-food').textContent = last.food;
+        document.getElementById('result-emoji').textContent = last.emoji;
+      } else {
+        document.getElementById('result-food').textContent = '纠结中...';
+        document.getElementById('result-emoji').textContent = '';
+      }
     }
 
     function switchMeal(meal) {
@@ -455,8 +490,7 @@
 
       renderFoodList();
       updateRemaining();
-      document.getElementById('result-food').textContent = '纠结中...';
-      document.getElementById('result-emoji').textContent = '';
+      showResult(meal);
     }
 
     function getFoodEmoji(meal, food) {
@@ -498,9 +532,9 @@
       }
 
       container.innerHTML = foods.map((food, index) => `
-        <div class="food-item ${deleteMode ? 'delete-mode' : ''}">
-          <span>${getFoodEmoji(currentMeal, food)} ${food}</span>
-          <span class="delete-icon" onclick="deleteFood(${index})">×</span>
+        <div class="food-item ${deleteMode ? 'delete-mode' : ''}" ${deleteMode ? `onclick="deleteFood(${index})"` : ''}>
+          <span>${getFoodEmoji(currentMeal, food)} ${escapeHtml(food)}</span>
+          <span class="delete-icon">×</span>
         </div>
       `).join('');
     }
@@ -528,6 +562,7 @@
         data[currentMeal].dailyCount = 0;
         data[currentMeal].lastDate = today;
         data[currentMeal].selectedToday = [];
+        data[currentMeal].lastSelected = null;
         saveData(data);
       }
 
@@ -553,12 +588,14 @@
       const selectedFood = foodPool[randomIndex];
 
       // 记录本次选择
+      const emoji = getFoodEmoji(currentMeal, selectedFood);
       data[currentMeal].selectedToday = [...selectedToday, selectedFood];
       data[currentMeal].dailyCount++;
       data[currentMeal].lastDate = today;
+      data[currentMeal].lastSelected = { food: selectedFood, emoji };
       saveData(data);
 
-      document.getElementById('result-emoji').textContent = getFoodEmoji(currentMeal, selectedFood);
+      document.getElementById('result-emoji').textContent = emoji;
       document.getElementById('result-food').textContent = selectedFood;
       updateRemaining();
     }
@@ -583,6 +620,10 @@
       }
 
       const data = loadData();
+      if (data[currentMeal].foods.includes(name)) {
+        alert('已经有这个啦~');
+        return;
+      }
       data[currentMeal].foods.push(name);
       saveData(data);
 
@@ -592,12 +633,17 @@
 
     function deleteFood(index) {
       const data = loadData();
+      const removed = data[currentMeal].foods[index];
       data[currentMeal].foods.splice(index, 1);
+      data[currentMeal].selectedToday = (data[currentMeal].selectedToday || []).filter(f => f !== removed);
+      if (data[currentMeal].lastSelected && data[currentMeal].lastSelected.food === removed) {
+        data[currentMeal].lastSelected = null;
+      }
       saveData(data);
       renderFoodList();
     }
 
-    document.getElementById('foodInput').addEventListener('keypress', function(e) {
+    document.getElementById('foodInput').addEventListener('keydown', function(e) {
       if (e.key === 'Enter') addFood();
     });
 
@@ -608,6 +654,7 @@
     function init() {
       renderFoodList();
       updateRemaining();
+      showResult(currentMeal);
     }
 
     init();
